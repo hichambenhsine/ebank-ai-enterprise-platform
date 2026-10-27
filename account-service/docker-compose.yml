@@ -1,0 +1,36 @@
+services:
+  account-db:
+    image: postgres:16-alpine
+    container_name: postgres-account-db
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+
+    volumes:
+      - postgres_account_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+    networks:
+      - account-network
+
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_account_data:
+
+networks:
+  account-network:
+    driver: bridge

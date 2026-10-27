@@ -6,7 +6,7 @@ spring:
     name: account-service
 
   datasource:
-    url: ${POSTGRES_DB:jdbc:postgresql://localhost:5432/account_db}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:account_db}}
     username: ${POSTGRES_USER:account_service}
     password: ${POSTGRES_PASSWORD:account_service}
     driver-class-name: org.postgresql.Driver
