@@ -1,9 +1,12 @@
 package org.glsid.accountservice.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.glsid.accountservice.client.CustomerRestClient;
 import org.glsid.accountservice.dto.AccountOperationDTO;
 import org.glsid.accountservice.dto.BankAccountRequestDTO;
 import org.glsid.accountservice.dto.BankAccountResponseDTO;
+import org.glsid.accountservice.dto.CustomerDTO;
 import org.glsid.accountservice.entities.AccountOperation;
 import org.glsid.accountservice.entities.BankAccount;
 import org.glsid.accountservice.enums.AccountStatus;
@@ -33,6 +36,7 @@ public class BankAccountServiceImpl implements BankAccountService {
     private final BankAccountRepository bankAccountRepository;
     private final AccountOperationRepository accountOperationRepository;
     private final AccountMapper accountMapper;
+    private final CustomerRestClient customerRestClient;
 
     @Override
     public BankAccountResponseDTO saveBankAccount(BankAccountRequestDTO requestDTO) {
@@ -50,15 +54,33 @@ public class BankAccountServiceImpl implements BankAccountService {
     public BankAccountResponseDTO getBankAccount(String id) throws BankAccountNotFoundException {
         BankAccount bankAccount = bankAccountRepository.findById(id)
                 .orElseThrow(() -> new BankAccountNotFoundException("BankAccount not found with ID: " + id));
-        return accountMapper.fromBankAccount(bankAccount);
+
+        BankAccountResponseDTO responseDTO = accountMapper.fromBankAccount(bankAccount);
+
+        try{
+            CustomerDTO customer = customerRestClient.findCustomerById(bankAccount.getCustomerId());
+            responseDTO.setCustomer(customer);
+        }catch (Exception e){
+            responseDTO.setCustomer(null);
+        }
+        return responseDTO;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BankAccountResponseDTO> listBankAccounts() {
-        return bankAccountRepository.findAll().stream()
-                .map(accountMapper::fromBankAccount)
-                .collect(Collectors.toList());
+        List<BankAccount> bankAccounts = bankAccountRepository.findAll();
+
+        return bankAccounts.stream().map(bankAccount -> {
+            BankAccountResponseDTO responseDTO = accountMapper.fromBankAccount(bankAccount);
+            try {
+                CustomerDTO customer = customerRestClient.findCustomerById(bankAccount.getCustomerId());
+                responseDTO.setCustomer(customer);
+            } catch (Exception e) {
+                responseDTO.setCustomer(null);
+            }
+            return responseDTO;
+        }).collect(Collectors.toList());
     }
 
     @Override
