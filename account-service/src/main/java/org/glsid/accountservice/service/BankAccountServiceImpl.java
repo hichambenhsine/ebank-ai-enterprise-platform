@@ -1,5 +1,6 @@
 package org.glsid.accountservice.service;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.glsid.accountservice.client.CustomerRestClient;
@@ -57,28 +58,24 @@ public class BankAccountServiceImpl implements BankAccountService {
 
         BankAccountResponseDTO responseDTO = accountMapper.fromBankAccount(bankAccount);
 
-        try{
-            CustomerDTO customer = customerRestClient.findCustomerById(bankAccount.getCustomerId());
-            responseDTO.setCustomer(customer);
-        }catch (Exception e){
-            responseDTO.setCustomer(null);
-        }
+        CustomerDTO customer = customerRestClient.findCustomerById(bankAccount.getCustomerId());
+        responseDTO.setCustomer(customer);
+
         return responseDTO;
     }
 
     @Override
     @Transactional(readOnly = true)
+    @CircuitBreaker(name = "customerService", fallbackMethod = "getDefaultCustomerAccount")
     public List<BankAccountResponseDTO> listBankAccounts() {
         List<BankAccount> bankAccounts = bankAccountRepository.findAll();
 
         return bankAccounts.stream().map(bankAccount -> {
             BankAccountResponseDTO responseDTO = accountMapper.fromBankAccount(bankAccount);
-            try {
-                CustomerDTO customer = customerRestClient.findCustomerById(bankAccount.getCustomerId());
-                responseDTO.setCustomer(customer);
-            } catch (Exception e) {
-                responseDTO.setCustomer(null);
-            }
+
+            CustomerDTO customer = customerRestClient.findCustomerById(bankAccount.getCustomerId());
+            responseDTO.setCustomer(customer);
+
             return responseDTO;
         }).collect(Collectors.toList());
     }
