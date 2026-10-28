@@ -1,6 +1,5 @@
 package org.glsid.accountservice.service;
 
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.glsid.accountservice.client.CustomerRestClient;
@@ -66,7 +65,6 @@ public class BankAccountServiceImpl implements BankAccountService {
 
     @Override
     @Transactional(readOnly = true)
-    @CircuitBreaker(name = "customerService", fallbackMethod = "getDefaultCustomerAccount")
     public List<BankAccountResponseDTO> listBankAccounts() {
         List<BankAccount> bankAccounts = bankAccountRepository.findAll();
 
