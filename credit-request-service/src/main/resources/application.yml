@@ -7,6 +7,11 @@ spring:
   application:
     name: credit-request-service
 
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+
   datasource:
     url: ${CREDIT_DATASOURCE_URL:jdbc:postgresql://${CREDIT_POSTGRES_HOST:localhost}:${CREDIT_POSTGRES_PORT:5434}/${CREDIT_POSTGRES_DB:credit_db}}
     username: ${CREDIT_POSTGRES_USER:credit_user}
