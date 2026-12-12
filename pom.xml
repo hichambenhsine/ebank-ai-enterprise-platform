@@ -19,6 +19,7 @@
         <module>customer-service</module>
         <module>account-service</module>
         <module>credit-request-service</module>
+        <module>audit-notification-service</module>
     </modules>
 
     <url/>
