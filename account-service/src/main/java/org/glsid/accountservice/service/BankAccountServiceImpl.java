@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @Transactional
+@Slf4j
 @RequiredArgsConstructor
 public class BankAccountServiceImpl implements BankAccountService {
 
@@ -78,6 +79,22 @@ public class BankAccountServiceImpl implements BankAccountService {
 
             return responseDTO;
         }).collect(Collectors.toList());
+    }
+
+    /**
+     * Degraded fallback for {@link #listBankAccounts()} when customer-service is unavailable.
+     * Returns persisted accounts without remote customer enrichment.
+     *
+     * @param throwable the failure that triggered the circuit breaker
+     * @return bank accounts without customer details
+     */
+    private List<BankAccountResponseDTO> getDefaultCustomerAccount(Throwable throwable) {
+        log.warn("Customer service unavailable, returning bank accounts without customer details: {}",
+                throwable.getMessage());
+
+        return bankAccountRepository.findAll().stream()
+                .map(accountMapper::fromBankAccount)
+                .collect(Collectors.toList());
     }
 
     @Override
