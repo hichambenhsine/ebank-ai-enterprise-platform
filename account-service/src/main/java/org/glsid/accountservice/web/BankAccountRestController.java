@@ -1,5 +1,8 @@
 package org.glsid.accountservice.web;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.glsid.accountservice.dto.AccountOperationDTO;
 import org.glsid.accountservice.dto.BankAccountRequestDTO;
@@ -19,6 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/accounts")
 @RequiredArgsConstructor
+@Tag(name = "Bank Accounts", description = "Endpoints for managing customer bank accounts")
 public class BankAccountRestController {
 
     private final BankAccountService bankAccountService;
@@ -30,6 +34,9 @@ public class BankAccountRestController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get bank account by ID", description = "Retrieves a bank account by ID and enriches it with customer details via OpenFeign")
+    @ApiResponse(responseCode = "200", description = "Account found and details retrieved successfully")
+    @ApiResponse(responseCode = "404", description = "Bank account not found")
     public ResponseEntity<BankAccountResponseDTO> getAccount(@PathVariable String id)
             throws BankAccountNotFoundException {
         BankAccountResponseDTO responseDTO = bankAccountService.getBankAccount(id);
@@ -37,6 +44,8 @@ public class BankAccountRestController {
     }
 
     @GetMapping
+    @Operation(summary = "List all bank accounts", description = "Retrieves all registered bank accounts with customer details")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved list of bank accounts")
     public ResponseEntity<List<BankAccountResponseDTO>> listAccounts() {
         List<BankAccountResponseDTO> accounts = bankAccountService.listBankAccounts();
         return ResponseEntity.ok(accounts);
