@@ -1,0 +1,40 @@
+server:
+  port: ${AUDIT_SERVICE_PORT:8084}
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: audit-notification-service
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:audit-notification-group}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "*"
+        spring.json.type.mapping: "org.glsid.creditrequestservice.event.CreditRequestCreatedEvent:org.glsid.auditnotificationservice.event.CreditRequestCreatedEvent,org.glsid.creditrequestservice.event.CreditRequestDecidedEvent:org.glsid.auditnotificationservice.event.CreditRequestDecidedEvent"
+
+  datasource:
+    url: ${AUDIT_DATASOURCE_URL:jdbc:postgresql://${AUDIT_POSTGRES_HOST:localhost}:${AUDIT_POSTGRES_PORT:5434}/${AUDIT_POSTGRES_DB:audit_db}}
+    username: ${AUDIT_POSTGRES_USER:audit_user}
+    password: ${AUDIT_POSTGRES_PASSWORD:audit_password}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8761/eureka/}
