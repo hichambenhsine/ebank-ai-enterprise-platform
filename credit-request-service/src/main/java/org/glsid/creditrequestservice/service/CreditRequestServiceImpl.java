@@ -7,12 +7,16 @@ import org.glsid.creditrequestservice.dto.CreditRequestRequestDTO;
 import org.glsid.creditrequestservice.dto.CreditRequestResponseDTO;
 import org.glsid.creditrequestservice.entities.CreditRequest;
 import org.glsid.creditrequestservice.enums.CreditStatus;
+import org.glsid.creditrequestservice.event.CreditRequestCreatedEvent;
+import org.glsid.creditrequestservice.event.CreditRequestDecidedEvent;
 import org.glsid.creditrequestservice.exception.CreditRequestNotFoundException;
 import org.glsid.creditrequestservice.mapper.CreditRequestMapper;
+import org.glsid.creditrequestservice.producer.CreditEventProducer;
 import org.glsid.creditrequestservice.repository.CreditRequestRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -28,6 +32,7 @@ public class CreditRequestServiceImpl implements CreditRequestService {
     private final CreditRequestRepository creditRequestRepository;
     private final CreditRequestMapper creditRequestMapper;
     private final CustomerRestClient customerRestClient;
+    private final CreditEventProducer creditEventProducer;
 
     @Override
     public CreditRequestResponseDTO createCreditRequest(CreditRequestRequestDTO requestDTO) {
@@ -37,6 +42,17 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         creditRequest.setStatus(CreditStatus.PENDING);
 
         CreditRequest savedRequest = creditRequestRepository.save(creditRequest);
+
+        CreditRequestCreatedEvent createdEvent = CreditRequestCreatedEvent.builder()
+                .id(savedRequest.getId())
+                .customerId(savedRequest.getCustomerId())
+                .amount(savedRequest.getAmount())
+                .durationMonths(savedRequest.getDurationMonths())
+                .status(savedRequest.getStatus())
+                .createdAt(savedRequest.getCreatedAt())
+                .build();
+        creditEventProducer.sendCreditRequestCreatedEvent(createdEvent);
+
         log.info("Created credit request with ID: {}", savedRequest.getId());
 
         return creditRequestMapper.fromCreditRequest(savedRequest);
@@ -75,6 +91,17 @@ public class CreditRequestServiceImpl implements CreditRequestService {
         }
 
         CreditRequest savedRequest = creditRequestRepository.save(creditRequest);
+
+        CreditRequestDecidedEvent decidedEvent = CreditRequestDecidedEvent.builder()
+                .id(savedRequest.getId())
+                .customerId(savedRequest.getCustomerId())
+                .amount(savedRequest.getAmount())
+                .status(savedRequest.getStatus())
+                .rejectionReason(savedRequest.getRejectionReason())
+                .decidedAt(LocalDateTime.now())
+                .build();
+        creditEventProducer.sendCreditRequestDecidedEvent(decidedEvent);
+
         log.info("Credit request with ID: {} processed with status: {}", savedRequest.getId(), status);
 
         return creditRequestMapper.fromCreditRequest(savedRequest);

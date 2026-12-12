@@ -12,6 +12,12 @@ spring:
       circuitbreaker:
         enabled: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
   datasource:
     url: ${CREDIT_DATASOURCE_URL:jdbc:postgresql://${CREDIT_POSTGRES_HOST:localhost}:${CREDIT_POSTGRES_PORT:5434}/${CREDIT_POSTGRES_DB:credit_db}}
     username: ${CREDIT_POSTGRES_USER:credit_user}
